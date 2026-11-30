@@ -1802,8 +1802,8 @@ for (const [form, read] of [
 
 // Une plage illisible ne vaut ni affectation ni innocence. Sans correctif
 // annonce au-dela, elle se dit : c'est le faux negatif silencieux qu'on evite.
-const BLIND = advisory("GHSA-illisible", [["<x.63.20,<x.62.30", ""]]);
-check("une plage illisible est signalee, non tenue pour indemne", judge([BLIND], "v0.63.18"), [[], null, ["<x.63.20,<x.62.30"]]);
+const BLIND = advisory("GHSA-illisible", [["0.63.0, < 0.63.20", ""]]);
+check("une plage illisible est signalee, non tenue pour indemne", judge([BLIND], "v0.63.18"), [[], null, ["0.63.0, < 0.63.20"]]);
 // Mais le correctif que l'avis annonce lui-meme la tranche : au-dela, l'amont
 // dit que la faille est corrigee, quelle que soit la forme de ses plages. Sans
 // ce recours, les vieux avis de Metabase produisaient trente plages illisibles
@@ -1811,6 +1811,22 @@ check("une plage illisible est signalee, non tenue pour indemne", judge([BLIND],
 const OLD = advisory("GHSA-ancien", [["<x.44.5,<x.43.7", "0.44.5,1.44.5,0.43.7,1.43.7"]]);
 check("un correctif annonce plus bas tranche la plage illisible", judge([OLD], "v0.63.18"), [[], null, []]);
 check("et ne la tranche pas en dessous de lui", judge([OLD], "v0.42.0"), [[], null, ["<x.44.5,<x.43.7"]]);
+
+// GHSA-69v7-pwxv-xxr3, publie le 2026-11-19 : une borne haute par ligne mineure,
+// et `x64.8` sans point dans les correctifs. Lue comme une intersection, elle
+// etait illisible pour toute la ligne 0.64 et cachait ses versions affectees.
+const PER_LINE = advisory("GHSA-69v7-pwxv-xxr3", [["< x.58.42, < x.64.8, < x.65.6", "x.58.42, x64.8, x.65.6"]]);
+check("la borne de sa ligne mineure juge la version", judge([PER_LINE], "v0.64.5.6"), [["GHSA-69v7-pwxv-xxr3"], "v0.64.8", []]);
+check("au-dela de la borne de sa ligne, la version est indemne", judge([PER_LINE], "v0.64.8.4"), [[], null, []]);
+check("la borne d'une autre ligne ne juge pas", judge([PER_LINE], "v0.65.2"), [["GHSA-69v7-pwxv-xxr3"], "v0.65.6", []]);
+check("une ligne que l'avis ne nomme pas reste non concluante", judge([PER_LINE], "v0.60.3"), [[], null, ["< x.58.42, < x.64.8, < x.65.6"]]);
+check("l'edition enterprise suit la meme lecture", judge([PER_LINE], "v1.64.5"), [["GHSA-69v7-pwxv-xxr3"], "v1.64.8", []]);
+// Sans correctif de sa ligne, la borne exclue est la premiere version corrigee.
+const NO_PATCH = advisory("GHSA-sans-correctif", [["<x.64.8,<x.65.6", ""]]);
+check("sans correctif annonce, la borne exclue en tient lieu", judge([NO_PATCH], "v0.64.5.6"), [["GHSA-sans-correctif"], "v0.64.8", []]);
+// Une disjonction qui melange les operateurs ne se devine pas.
+const MIXED = advisory("GHSA-melange", [["<x.64.8, >= x.65.0", ""]]);
+check("une disjonction aux operateurs melanges reste non concluante", judge([MIXED], "v0.64.5.6"), [[], null, ["<x.64.8, >= x.65.0"]]);
 
 // Une faille connue sans correctif atteignable : elle est constatee, et rien
 // n'est propose. Il n'existe pas toujours de version corrigee le jour ou on

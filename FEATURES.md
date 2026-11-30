@@ -1346,6 +1346,15 @@ permanente qu'on apprend à ignorer. Deux règles les ramènent à zéro sur la 
 `0.x`, le correctif annoncé en écartant 18 et la règle de ligne ci-dessous les 12
 autres. Il en reste 6 sur la ligne `1.x`, qu'aucune des deux ne tranche.
 
+**[fait]** Une disjonction de bornes hautes, `< x.58.42, < x.64.8, < x.65.6`, se
+lit par la borne de la ligne mineure de la version jugée : chaque borne ne vaut
+que pour sa ligne. La première version corrigée est le correctif annoncé dans
+cette ligne, à défaut la borne exclue elle-même. Une ligne que l'avis ne nomme
+pas reste non concluante, car elle peut être abandonnée et affectée sans
+correctif. Le `x` collé au chiffre (`x64.8`) se lit comme `x.64.8`. Avant cette
+règle, l'avis GHSA-69v7-pwxv-xxr3 du 19 novembre 2026 était illisible pour
+toute la ligne 0.64, et cachait ses versions antérieures à 0.64.8, affectées.
+
 **[fait]** Un avis qui ne nomme aucune version de la ligne en service ne la
 concerne pas. Les avis qui portent sur les deux éditions s'écrivent en `x`
 littéral : un avis dont tous les numéros sont d'une autre édition est un avis de
