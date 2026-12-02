@@ -162,11 +162,42 @@ export type Advisory = {
  * le parc passe pour indemne. Elle maintient de surcroit la comparaison dans la
  * ligne de la version jugee, les deux editions n'etant jamais comparables.
  *
+ * Un `x` colle au chiffre, `x64.8` dans les correctifs de GHSA-69v7-pwxv-xxr3,
+ * est lu comme `x.64.8` : laisse tel quel, il se lisait `64.8`, hors de toute
+ * ligne, et le correctif de la ligne disparaissait.
+ *
  * Un `x` qui ne precede pas un chiffre reste tel quel : dans `0.54.x` c'est un
  * joker sur le reste de la version, que ce releve ne sait pas lire.
  */
 const substituteEdition = (raw: string, judged: Version) =>
-  raw.replace(/(^|[^\w.])x(?=\.\d)/g, (_, before: string) => `${before}${judged[0] ?? 0}`);
+  raw.replace(/(^|[^\w.])x(\.?)(?=\d)/g, (_, before: string) => `${before}${judged[0] ?? 0}.`);
+
+/**
+ * Borne haute qu'une disjonction de lignes fixe a la version jugee, ou null.
+ *
+ * Metabase ecrit `< x.58.42, < x.64.8, < x.65.6` : une borne par ligne mineure,
+ * chacune valant pour sa seule ligne. Lue comme une intersection, la plage ne
+ * dirait rien ; elle se lit par la borne dont les `line + 1` premiers
+ * composants sont ceux de la version jugee. Sans borne de sa ligne, ou avec
+ * plusieurs, la plage reste non concluante : une ligne que l'avis ne nomme pas
+ * peut etre une ligne abandonnee, affectee sans correctif.
+ */
+function lineBound(raw: string, judged: Version, line: number): Version | null {
+  const parts = substituteEdition(raw, judged)
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length < 2) return null;
+  const bounds: Version[] = [];
+  for (const part of parts) {
+    const m = /^<\s*(\S+)$/.exec(part);
+    const bound = m && readBound(m[1]);
+    if (!bound) return null;
+    bounds.push(bound.split(".").map(Number));
+  }
+  const own = bounds.filter((b) => compareLines(b, judged, line + 1) === 0);
+  return own.length === 1 ? own[0] : null;
+}
 
 /** Les versions qu'un texte d'avis nomme, quelle que soit sa forme. */
 const versionsNamed = (raw: string, judged: Version): Version[] =>
@@ -187,7 +218,8 @@ const readBound = (raw: string): string | null => {
  * L'amont en ecrit beaucoup, et de plusieurs sortes : des disjonctions de lignes
  * `<x.44.5,<x.43.7,<x.42.6`, des bornes basses sans operateur
  * `1.55.0, < 1.55.23`, de la prose `All enterprise versions < 1.59.x`. Aucune ne
- * se devine : c'est judgeAdvisories qui tranche ensuite, par le correctif que
+ * se devine ici : judgeAdvisories lit ensuite les disjonctions de bornes
+ * hautes par ligne (lineBound), puis tranche le reste par le correctif que
  * l'avis annonce lui-meme.
  */
 export function readRange(raw: string, judged: Version): Range | null {
@@ -322,13 +354,19 @@ export function judgeAdvisories(
     for (const entry of entries) {
       const raw = entry.vulnerable_version_range!;
       const range = readRange(raw, v);
-      if (!range) {
+      const bound = range ? null : lineBound(raw, v, line);
+      if (!range && !bound) {
         blind.push(raw);
         continue;
       }
-      if (!versionInRange(v, range)) continue;
+      if (range ? !versionInRange(v, range) : cmpVersion(v, bound!) >= 0) continue;
       affected = true;
-      const patched = top(patchedIn(entry.patched_versions));
+      // Le correctif d'une borne de ligne est pris dans cette ligne : le plus
+      // haut de l'edition ferait sauter la version de plusieurs lignes mineures.
+      // A defaut, la borne exclue est elle-meme la premiere version corrigee.
+      const patched = bound
+        ? (top(patchedIn(entry.patched_versions).filter((x) => compareLines(x, v, line + 1) === 0)) ?? bound)
+        : top(patchedIn(entry.patched_versions));
       if (!patched) unknownFix = true;
       else if (!fix || cmpVersion(patched, fix) > 0) fix = patched;
     }
