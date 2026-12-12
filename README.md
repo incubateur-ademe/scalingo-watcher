@@ -307,6 +307,10 @@ Pour chaque appelant :
 La pull request de migration fait tourner la `validate` de la v2, qui contrôle
 les autres appelants.
 
+Après la montée, l'outil ne refait par âge le build d'une application qu'une
+fois sa version attestée, par un déploiement de l'outil ou un `--force --app`.
+D'ici là, une échéance du tableau de bord le signale.
+
 ### Sous-actions internes
 
 - [`actions/setup`](actions/setup/action.yml) : installe pnpm et Node aux
