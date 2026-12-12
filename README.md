@@ -99,7 +99,10 @@ poussent sur deux branches distinctes : un passage ne peut pas porter les deux.
 Par commande :
 
 - `apply.ts` : `--dry-run`, `--app <fragment>`, `--force` (redéploie une app
-  conforme, exige `--app`), `--reconcile`, `--prune`, `--validate`, `--adopt`
+  conforme, exige `--app`), `--rebuild` (relève puis refait à l'identique le
+  build en service d'une app conforme, sans sauvegarde ni écriture de variable,
+  exige `--app`, refusé avec `--force`), `--reconcile`, `--prune`,
+  `--validate`, `--adopt`
   (amorce le lock depuis l'état réel, sans déployer), `--propose-db`,
   `--propose-security`, `--async` (un passage puis rend la main, l'état en vol
   dans le lock), `--resume` (fait avancer le déploiement en cours sans en ouvrir).
@@ -303,6 +306,10 @@ Pour chaque appelant :
 
 La pull request de migration fait tourner la `validate` de la v2, qui contrôle
 les autres appelants.
+
+Après la montée, l'outil ne refait par âge le build d'une application qu'une
+fois sa version attestée, par un déploiement de l'outil ou un `--force --app`.
+D'ici là, une échéance du tableau de bord le signale.
 
 ### Sous-actions internes
 
