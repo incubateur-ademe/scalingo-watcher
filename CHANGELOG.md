@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.0](https://github.com/incubateur-ademe/scalingo-watcher/compare/v1.7.0...v2.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **actions:** les actions composites remplacent les workflows reutilisables ([#56](https://github.com/incubateur-ademe/scalingo-watcher/issues/56))
+
+### Nouveautés
+
+* **actions:** les actions composites remplacent les workflows reutilisables ([#56](https://github.com/incubateur-ademe/scalingo-watcher/issues/56)) ([8617444](https://github.com/incubateur-ademe/scalingo-watcher/commit/8617444f3c0e332664fd55a74756e023bc4e2175))
+* **apply:** suivre les runtimes des buildpacks et refaire les builds de plus de 7 jours ([#59](https://github.com/incubateur-ademe/scalingo-watcher/issues/59)) ([44a9f8e](https://github.com/incubateur-ademe/scalingo-watcher/commit/44a9f8e3eb8cfb75cf46953e84e947939b12aad9))
+
 ## [1.7.0](https://github.com/incubateur-ademe/scalingo-watcher/compare/v1.6.0...v1.7.0) (2026-12-02)
 
 
