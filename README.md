@@ -261,8 +261,9 @@ Mise en place de référence, un check par parc :
    avec une période de 24 heures. Sur un mois de mesure, les déclenchements du
    cron se sont espacés de 11 heures au plus.
 2. Ranger son URL dans le secret `HEARTBEAT_URL` de l'environment. L'appelant
-   de `reconcile` la passe en input `heartbeat-url`. Aucune version 1.x ne
-   porte le battement.
+   de `reconcile` la passe en input `heartbeat-url`. En 1.7.0, il mappe ce
+   secret vers le workflow `reconcile`. Aucune version antérieure ne porte le
+   battement.
 3. Déclarer deux destinataires indépendants chez le service, une adresse
    partagée et un salon. Un workflow Teams sans co-propriétaire ou un bot Tchap
    non renouvelé cessent d'envoyer sans prévenir.

@@ -743,8 +743,9 @@ réconciliation tout de suite, au lieu d'attendre le prochain créneau. Le filtr
 sur le manifeste évite la boucle : le commit de lock que la réconciliation
 produit ne la redéclenche pas.
 
-**[fait]** Battement vers une veille de silence (secret `HEARTBEAT_URL`, passé
-en input `heartbeat-url`), à partir de la 2.0.0. Aucune version 1.x ne le porte. Les
+**[fait]** Battement vers une veille de silence, depuis la 1.7.0. Le secret
+`HEARTBEAT_URL` est mappé vers le workflow `reconcile` en 1.x, et passé en input
+`heartbeat-url` à l'action `reconcile` depuis la 2.0.0. Les
 notifications partent du job de réconciliation. Un job refusé pour facturation
 ne démarre plus et ne prévient personne. Après chaque passage planifié dont le
 tableau de bord a été publié, `reconcile` envoie un GET à chaque URL du secret.
@@ -1269,8 +1270,8 @@ bout de sa période.
 **Le battement dit qu'un parc a été regardé, pas qu'il va bien.** L'état reste
 au tableau de bord et dans ses notifications. Sans service de veille configuré,
 rien ne surveille le silence. Un service de veille en panne, ou un canal
-d'alerte mort, n'alerte pas non plus. Un parc ne bat qu'une fois migré en
-2.0.0, avec `heartbeat-url` passé à l'action `reconcile`.
+d'alerte mort, n'alerte pas non plus. Un parc ne bat qu'à partir de la 1.7.0,
+avec le secret `HEARTBEAT_URL` transmis par l'appelant de `reconcile`.
 
 **Actions de l'outil sur GitHub Enterprise Server.** Un GHES n'atteint une
 action de github.com que si GitHub Connect y autorise les actions publiques.
@@ -1742,7 +1743,7 @@ besoin.
 
 **[à faire]** `heartbeat-url: ${{ secrets.HEARTBEAT_URL }}` passé à l'action
 `reconcile` par l'appelant du starter, et la veille de silence dans sa checklist
-d'installation. Le starter ne pourra le faire qu'avec sa migration en 2.0.0.
+d'installation. La pull request de migration du starter en 2.0.0 les porte.
 
 **[fait]** Chaque action récupère le dépôt du parc avec `push-token`, sauf avec
 `checkout: "false"`. Elle copie ensuite l'outil en `.scalingo-watcher/` dans le
