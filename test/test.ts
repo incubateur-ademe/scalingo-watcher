@@ -93,6 +93,7 @@ import {
   readRange,
   toolName,
   upstreamOf,
+  versionOfTag,
   type Line,
 } from "../src/upstream.ts";
 import { TOOLS } from "../src/tools/index.ts";
@@ -1469,6 +1470,25 @@ check(
   upstreamOf({ env: "NGINX_VERSION", upstream: { repo: "nginx/nginx", line: 2 } }),
   { repo: "nginx/nginx", line: 2 },
 );
+// n8n nomme ses releases n8n@2.50.12, a cote de tags glissants qui ne sont
+// pas des versions. Lus tels quels, aucun ne se lisait et l'outil n'avait
+// jamais de retard calculable.
+check("n8n a son module, avec le prefixe de ses releases", upstreamOf({ env: "N8N_VERSION" }), {
+  repo: "n8n-io/n8n",
+  line: 1,
+  tagPrefix: "n8n@",
+});
+check(
+  "le prefixe ne suit pas un depot declare par le manifeste",
+  upstreamOf({ env: "N8N_VERSION", upstream: { repo: "exemple/n8n" } }),
+  { repo: "exemple/n8n", line: 1 },
+);
+check(
+  "une release prefixee donne sa version, un tag glissant aucune",
+  ["n8n@2.50.12", "stable", "v2", "beta"].map((t) => versionOfTag({ tagPrefix: "n8n@" }, t)),
+  ["2.50.12", null, null, null],
+);
+check("sans prefixe, le nom de la release est la version", versionOfTag({}, "v0.64.4.2"), "v0.64.4.2");
 check("le nom vient du module", toolName("METABASE_VERSION"), "Metabase");
 check("a defaut, de la variable", toolName("OPENSEARCH_DASHBOARDS_VERSION"), "Opensearch dashboards");
 // Chez Metabase, v0 et v1 sont deux editions publiees en parallele : v1.52.2
@@ -1961,6 +1981,53 @@ check("une version flottante ne se juge pas", judge([CRITICAL], "latest"), null)
 // Un alias glissant ne designe pas la version servie : lu comme 0.64.0 il
 // tomberait dans toute plage ouverte en debut de ligne.
 check("une version glissante non plus", judge([CRITICAL], "v0.64.x"), null);
+// n8n ecrit une entree par ligne maintenue, sans borne basse. GHSA-892g-7hjg-m9qv
+// tel que publie : 2.50.9, 3.5.6 et 3.6.1 corrigent chacune leur ligne. Lue
+// entree par entree, `< 3.6.1` couvrait une 3.5.7 deja corrigee, et `< 3.5.6`
+// toute la ligne 2.
+const N8N = advisory("GHSA-892g-7hjg-m9qv", [
+  ["< 2.50.9", ">= 2.50.9"],
+  ["< 2.50.9", ">= 2.50.9"],
+  ["< 3.5.6", ">= 3.5.6"],
+  ["< 3.6.1", ">= 3.6.1"],
+]);
+check(
+  "chaque ligne mineure de n8n se juge a sa propre borne",
+  ["3.5.7", "3.5.5", "3.6.0", "3.6.1", "2.50.12", "2.50.8"].map((v) => [v, judge([N8N], v)]),
+  [
+    ["3.5.7", [[], null, []]],
+    ["3.5.5", [["GHSA-892g-7hjg-m9qv"], "3.5.6", []]],
+    ["3.6.0", [["GHSA-892g-7hjg-m9qv"], "3.6.1", []]],
+    ["3.6.1", [[], null, []]],
+    ["2.50.12", [[], null, []]],
+    ["2.50.8", [["GHSA-892g-7hjg-m9qv"], "2.50.9", []]],
+  ],
+);
+// GHSA-w6f8-8qh4-h3j4 ne borne que 2.49 et 3.4 : une 2.50, publiee apres le
+// correctif de sa majeure, en sortait couverte par `< 3.4.0`. Sur les 100 avis
+// du depot au 2026-12-15, la derniere 2.50 en relevait 18 a tort.
+const N8N_MAJORS = advisory("GHSA-w6f8-8qh4-h3j4", [
+  ["< 2.49.2", ">= 2.49.2"],
+  ["< 3.4.0", ">= 3.4.0"],
+]);
+check(
+  "la borne d'une autre majeure de n8n ne vaut pas pour celle-ci",
+  ["2.50.12", "2.49.1"].map((v) => judge([N8N_MAJORS], v)),
+  [
+    [[], null, []],
+    [["GHSA-w6f8-8qh4-h3j4"], "2.49.2", []],
+  ],
+);
+// Une ligne que l'avis ne borne pas peut etre abandonnee, affectee sans
+// correctif : sans borne de sa ligne, les autres valent toujours.
+check(
+  "sans borne de sa ligne, une version reste couverte par celle d'une ligne superieure",
+  [judge([N8N], "3.4.2"), judge([advisory("GHSA-une-seule", [["< 3.6.1", ">= 3.6.1"]])], "3.5.7")],
+  [
+    [["GHSA-892g-7hjg-m9qv"], "3.6.1", []],
+    [["GHSA-une-seule"], "3.6.1", []],
+  ],
+);
 check("un avis retire est ignore", judge([advisory("GHSA-retire", [[">= x.63.0, < x.63.20", "x.63.20"]], { withdrawn_at: "2026-10-29T00:00:00Z" })], "v0.63.18"), [[], null, []]);
 
 // Metabase publie des plages qu'aucune lecture ne devine : des disjonctions de

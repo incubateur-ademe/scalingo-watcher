@@ -23,6 +23,8 @@ export type Upstream = {
    * inconnu.
    */
   lifecycle?: string;
+  /** Ce qui precede la version dans le nom des releases, voir ToolModule. */
+  tagPrefix?: string;
 };
 
 const DEFAULT_LINE = 1;
@@ -36,14 +38,32 @@ export type ToolDeclaration = {
 export function upstreamOf(tool: ToolDeclaration): Upstream | null {
   const known = toolOf(tool.env);
   if (tool.upstream) {
+    // Le prefixe decrit les releases du depot du module : un autre depot
+    // declare par le manifeste nomme les siennes a sa facon.
+    const sameRepo = known?.upstream.repo === tool.upstream.repo;
     return {
       repo: tool.upstream.repo,
       line: tool.upstream.line ?? known?.upstream.line ?? DEFAULT_LINE,
       lifecycle: tool.upstream.lifecycle ?? known?.upstream.lifecycle,
+      ...(sameRepo && known.upstream.tagPrefix ? { tagPrefix: known.upstream.tagPrefix } : {}),
     };
   }
   return known ? { ...known.upstream } : null;
 }
+
+/**
+ * Version que nomme une release, ou null si la release n'est pas une version
+ * de l'outil. Sans prefixe declare, le nom de la release est la version.
+ */
+export function versionOfTag(upstream: Pick<Upstream, "tagPrefix">, tag: string): string | null {
+  const prefix = upstream.tagPrefix;
+  if (!prefix) return tag;
+  return tag.startsWith(prefix) ? tag.slice(prefix.length) : null;
+}
+
+/** Nom de la release qui publie une version. */
+export const tagOfVersion = (upstream: Pick<Upstream, "tagPrefix">, version: string) =>
+  `${upstream.tagPrefix ?? ""}${version}`;
 
 /** Nom de l'outil dans le rapport : celui de son module, a defaut celui de sa variable. */
 export function toolName(env: string): string {
@@ -347,12 +367,32 @@ export function judgeAdvisories(
     const named = entries.flatMap((e) => versionsNamed(e.vulnerable_version_range!, v)).filter((x) => inLine(x, v));
     if (named.length === 0 && !announced) return null;
 
+    // n8n ecrit une entree par ligne maintenue, chacune sans borne basse :
+    // `< 2.49.2` et `< 3.4.0`, ou `< 3.5.6` et `< 3.6.1`. Lue seule, chacune
+    // couvrirait les versions corrigees des autres lignes. Une borne haute seule
+    // ne vaut donc que pour sa ligne quand l'avis en donne une a la ligne de la
+    // version jugee, et pour sa ligne de maintenance quand il en donne une a
+    // celle-ci. Sans borne de sa ligne, rien n'est ecarte : une ligne que l'avis
+    // ne nomme pas peut etre abandonnee, affectee sans correctif.
+    const upperOnly = (raw: string) => {
+      const r = readRange(raw, v);
+      const bound = r && !r.startIncl && !r.startExcl ? (r.endExcl ?? r.endIncl) : undefined;
+      return bound ? parseSemver(bound) : null;
+    };
+    const bounds = entries.map((e) => upperOnly(e.vulnerable_version_range!)).filter((b): b is Version => b !== null);
+    const depth = [line + 1, line].find((n) => bounds.some((b) => compareLines(b, v, n) === 0));
+    const outOfScope = (raw: string) => {
+      const b = depth === undefined ? null : upperOnly(raw);
+      return b !== null && compareLines(b, v, depth!) !== 0;
+    };
+
     let affected = false;
     let fix: Version | null = null;
     let unknownFix = false;
     const blind: string[] = [];
     for (const entry of entries) {
       const raw = entry.vulnerable_version_range!;
+      if (outOfScope(raw)) continue;
       const range = readRange(raw, v);
       const bound = range ? null : lineBound(raw, v, line);
       if (!range && !bound) {

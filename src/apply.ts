@@ -59,8 +59,10 @@ import {
   parseSemver,
   pinnedVersion,
   toolName,
+  tagOfVersion,
   upstreamOf,
   versionInRange,
+  versionOfTag,
   type AdvisoryHit,
   type AdvisoryVerdict,
   type LifecycleVerdict,
@@ -2550,10 +2552,11 @@ async function latestInLine(upstream: Upstream, version: string | null): Promise
   const current = parseSemver(version);
   if (!current) return null;
   let best: { tag: string; v: number[] } | null = null;
-  for (const tag of tags) {
-    const v = parseSemver(tag);
+  for (const name of tags) {
+    const tag = versionOfTag(upstream, name);
+    const v = tag === null ? null : parseSemver(tag);
     if (!v || compareLines(v, current, upstream.line) !== 0) continue;
-    if (!best || cmpVersion(v, best.v) > 0) best = { tag, v };
+    if (!best || cmpVersion(v, best.v) > 0) best = { tag: tag!, v };
   }
   if (!best) return null;
   return cmpVersion(best.v, current) > 0 ? best.tag : null;
@@ -2633,7 +2636,7 @@ const databaseLink = (v: string, engine: string | null | undefined) =>
 
 /** Version liee a son annonce, quand on sait ou l'amont les publie. */
 const releaseLink = (upstream: Upstream | null, v: string) =>
-  upstream ? `[${v}](https://github.com/${upstream.repo}/releases/tag/${v})` : v;
+  upstream ? `[${v}](https://github.com/${upstream.repo}/releases/tag/${encodeURIComponent(tagOfVersion(upstream, v))})` : v;
 
 const SEVERITY_RANK = ["low", "medium", "high", "critical"];
 const SEVERITY_LABEL: Record<string, string> = {

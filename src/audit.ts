@@ -12,6 +12,7 @@ import {
   lineLabel,
   parseSemver,
   upstreamOf,
+  versionOfTag,
   type ToolDeclaration,
   type Upstream,
   type Version,
@@ -627,7 +628,10 @@ async function analyse(report: AppReport, officialBuildpacks: Set<string>, findi
       push("unknown-upstream", `${product} : source de releases inconnue, retard non calculable`);
     } else {
       try {
-        const tags = await fetchReleaseTags(upstream.repo);
+        const tags = (await fetchReleaseTags(upstream.repo)).flatMap(({ tag, at }) => {
+          const version = versionOfTag(upstream, tag);
+          return version === null ? [] : [{ tag: version, at }];
+        });
         const current = declared && !FLOATING.has(declared.trim()) ? parseVersion(declared) : null;
         const { latestOverall, latestSameMajor } = resolveLatest(tags, current, upstream.line);
         entry.latestOverall = latestOverall?.raw ?? null;

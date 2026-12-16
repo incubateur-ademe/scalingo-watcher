@@ -9,12 +9,13 @@ import grafana from "./grafana.ts";
 import kibana from "./kibana.ts";
 import logstash from "./logstash.ts";
 import metabase from "./metabase.ts";
+import n8n from "./n8n.ts";
 import prometheus from "./prometheus.ts";
 import sonarqube from "./sonarqube.ts";
 import type { ToolModule } from "./types.ts";
 
 export type { ToolModule } from "./types.ts";
 
-export const TOOLS: readonly ToolModule[] = [metabase, grafana, logstash, kibana, prometheus, sonarqube];
+export const TOOLS: readonly ToolModule[] = [metabase, grafana, logstash, kibana, prometheus, sonarqube, n8n];
 
 export const toolOf = (env: string): ToolModule | undefined => TOOLS.find((t) => t.env === env);
