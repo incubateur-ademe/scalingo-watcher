@@ -2365,6 +2365,24 @@ check(
   true,
 );
 
+simulate({
+  "GET https://api.github.com/repos/n8n-io/n8n/releases?per_page=100": [
+    releases("n8n@3.6.4", "stable", "v2", "n8n@2.50.12", "n8n@2.50.9"),
+  ],
+  [`GET https://api.github.com/repos/exemple/metabase-scalingo/branches/main`]: [{ body: { commit: { sha: "a".repeat(40) } } }],
+});
+const n8nRow =
+  (await describeTools([reportApp("n8n-maison", { env: "N8N_VERSION", version: "2.50.9" })], loadLock(join(FIXTURES, "lock.json")))).find(
+    (l) => l.startsWith("| [n8n-maison]"),
+  ) ?? "";
+check(
+  "n8n : la version disponible se lit sous le prefixe, et le lien le remet",
+  n8nRow.includes(
+    "| [2.50.9](https://github.com/n8n-io/n8n/releases/tag/n8n%402.50.9) | [2.50.12](https://github.com/n8n-io/n8n/releases/tag/n8n%402.50.12) |",
+  ),
+  true,
+);
+
 console.log("\nValeurs hors forme dans les URL GitHub");
 
 check("un depot owner/name est accepte", isRepoRef("betagouv/oauth2-proxy-buildpack"), true);
@@ -4940,6 +4958,23 @@ try {
     "Renovate lit la version et la branche quotees sans leurs guillemets",
     [quotedGroups(shaManager), quotedGroups(versionManager)],
     [["2024"], ["11.2"]],
+  );
+
+  const n8nSrc = renderManifest(
+    [
+      {
+        app: "n8n-interne",
+        region: "osc-fr1",
+        source: { repo: "exemple/n8n-scalingo", branch: "oauth2", sha: "f".repeat(40) },
+        tool: { env: "N8N_VERSION", version: "2.50.12", upstream: "n8n-io/n8n", datasource: "github-releases" },
+      },
+    ],
+    "x",
+  );
+  check(
+    "n8n : l'annotation porte github-releases, que Renovate lit avec la version",
+    extract(versionManager, n8nSrc).map((g) => [g.datasource, g.packageName, g.currentValue]),
+    [["github-releases", "n8n-io/n8n", "2.50.12"]],
   );
 
   const validated = run(fresh, "apply.ts", ["--validate", ...NEW_FLEET]);
