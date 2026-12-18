@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.0](https://github.com/incubateur-ademe/scalingo-watcher/compare/v2.0.0...v2.1.0) (2026-12-18)
+
+
+### Nouveautés
+
+* **tools:** suivre n8n ([#66](https://github.com/incubateur-ademe/scalingo-watcher/issues/66)) ([a3eeace](https://github.com/incubateur-ademe/scalingo-watcher/commit/a3eeaceda26008ab2e07ee04f1a8969c4e85c9e5))
+
 ## [2.0.0](https://github.com/incubateur-ademe/scalingo-watcher/compare/v1.7.0...v2.0.0) (2026-12-12)
 
 
