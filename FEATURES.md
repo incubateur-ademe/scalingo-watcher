@@ -1549,6 +1549,23 @@ correctif. Le `x` collé au chiffre (`x64.8`) se lit comme `x.64.8`. Avant cette
 règle, l'avis GHSA-69v7-pwxv-xxr3 du 19 novembre 2026 était illisible pour
 toute la ligne 0.64, et cachait ses versions antérieures à 0.64.8, affectées.
 
+**[fait]** Les bornes hautes seules portées par des entrées distinctes se lisent
+de la même façon. n8n publie une entrée par ligne maintenue, `< 2.50.9`,
+`< 3.5.6` et `< 3.6.1` pour GHSA-892g-7hjg-m9qv. Quand l'avis borne la ligne
+mineure de la version jugée, seule cette borne vaut ; quand il ne borne que sa
+majeure, seules les bornes de la majeure valent. Sans cette règle, `< 3.6.1`
+couvrait une 3.5.7 déjà corrigée, et `< 3.4.0` une 2.50 publiée après le
+correctif de sa majeure : la dernière 2.50 relevait 18 avis sur 100, à tort. Sans
+borne de sa majeure, rien n'est écarté, pour la raison donnée plus haut.
+
+**[fait]** Une release nommée autrement que sa version se lit par le préfixe que
+déclare le module de l'outil. n8n publie `n8n@2.50.12`, à côté de tags glissants
+`stable`, `beta` ou `v2` qui ne sont pas des versions et sont écartés. Le
+manifeste porte la version sans préfixe, celle que lit le buildpack, et le lien
+vers la release le remet. Ses prereleases portant un numéro ordinaire, init écrit
+pour n8n l'annotation `datasource=github-releases`, la seule qui permette à
+Renovate de les reconnaître.
+
 **[fait]** Un avis qui ne nomme aucune version de la ligne en service ne la
 concerne pas. Les avis qui portent sur les deux éditions s'écrivent en `x`
 littéral : un avis dont tous les numéros sont d'une autre édition est un avis de

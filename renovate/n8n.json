@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Module Renovate de n8n : la version lue dans le nom de ses releases, et la politique de fusion selon defaults.policy, qui vient de ./politique. n8n numerote en semver : patch est un correctif, minor une montee fonctionnelle, major une rupture.",
+  "extends": [
+    "./politique(n8n-io/n8n)"
+  ],
+  "packageRules": [
+    {
+      "description": "Les releases s'appellent n8n@2.50.12. extractVersion n'en garde que la version, qui est la valeur de N8N_VERSION, et ecarte les tags glissants stable, beta ou v2. La datasource github-releases, que init ecrit pour n8n, marque les prereleases instables : sans elle, une 3.6.3 publiee en prerelease serait proposee comme un correctif.",
+      "matchPackageNames": [
+        "n8n-io/n8n"
+      ],
+      "extractVersion": "^n8n@(?<version>\\d+\\.\\d+\\.\\d+)$",
+      "commitMessageTopic": "n8n"
+    }
+  ]
+}

@@ -51,7 +51,7 @@ import {
 } from "./apply.ts";
 import { FLOATING, REGION_NAME } from "./audit.ts";
 import { accessModes, flagValue, flagValues, resolvePaths, shown, toolRef, type Paths } from "./options.ts";
-import { TOOLS } from "./tools/index.ts";
+import { TOOLS, toolOf } from "./tools/index.ts";
 import { toolName, upstreamOf } from "./upstream.ts";
 
 export type InitEntry = AppRef & {
@@ -61,7 +61,7 @@ export type InitEntry = AppRef & {
   backup?: "not-available";
   database?: string;
   source: { repo: string; branch: string; sha: string };
-  tool: { env: string; version: string; upstream: string };
+  tool: { env: string; version: string; upstream: string; datasource?: string };
 };
 
 type Described = InitEntry & { notes: string[] };
@@ -139,7 +139,7 @@ export function renderManifest(entries: readonly InitEntry[], schema: string): s
       `      sha: ${e.source.sha}`,
       "    tool:",
       `      env: ${e.tool.env}`,
-      `      # renovate: datasource=github-tags depName=${e.tool.upstream}`,
+      `      # renovate: datasource=${e.tool.datasource ?? "github-tags"} depName=${e.tool.upstream}`,
       `      version: ${scalar(e.tool.version)}`,
     );
   });
@@ -213,7 +213,7 @@ async function describeApp(ref: AppRef, accountId: string | null): Promise<Outco
       ...ref,
       ...(foreignOwner !== undefined ? { foreignOwner } : {}),
       source: { repo: `${link.owner}/${link.repo}`, branch: link.branch, sha },
-      tool: { ...tool, upstream: upstreamOf(tool)!.repo },
+      tool: { ...tool, upstream: upstreamOf(tool)!.repo, datasource: toolOf(tool.env)?.datasource ?? "github-tags" },
       notes,
     },
   };

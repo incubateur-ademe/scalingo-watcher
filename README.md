@@ -377,7 +377,10 @@ variable, l'audit et le rapport en tirent l'amont.
 1. Créer `src/tools/<outil>.ts` sur le modèle de
    [`metabase.ts`](src/tools/metabase.ts), et l'ajouter à `TOOLS` dans
    [`src/tools/index.ts`](src/tools/index.ts). N'y porter que des rapprochements
-   vérifiés : un mauvais dépôt donnerait un « à jour » faux.
+   vérifiés : un mauvais dépôt donnerait un « à jour » faux. Un outil dont les
+   releases ne s'appellent pas comme ses versions déclare leur préfixe
+   (`tagPrefix`, voir [`n8n.ts`](src/tools/n8n.ts)), et un outil qui numérote ses
+   prereleases comme des versions stables demande `datasource: "github-releases"`.
 2. Pour que Renovate applique `defaults.policy` à ses versions, créer
    `renovate/<outil>.json`. Il étend `./politique(<dépôt>)` et pose le versioning
    qui ramène la numérotation de l'outil au contrat de la politique : `patch`
